@@ -1,17 +1,18 @@
-# Filterable product catalog: Django forms → django-filter → HTMX
+# Filterable product catalog: from JS to Django forms to HTMX
 
-A tiny, runnable demo that teaches **good server-side filtering first** and adds
-HTMX *last* as a thin enhancement. The whole point:
+One searchable / filterable / sortable grid of products, built **five ways**.
+Each stage is its own Django app so you can read the `views.py` right next to
+its template, and diff one stage against the next — the diff *is* the lesson.
 
-> A filter is just a **`Form` bound to `request.GET`** instead of `request.POST`.
-> Django validates it, cleans it, builds the queryset, and re-renders the form
-> with the user's selections already filled in — **for free**. HTMX doesn't
-> filter anything; it just swaps the results HTML so the page doesn't reload.
+> **The thesis:** a filter is just a **`Form` bound to `request.GET`**. Django
+> validates it, cleans it, builds the queryset, and re-renders the controls with
+> the user's selections already filled in — for free. `django-filter` packages
+> that pattern; HTMX only changes how the results are delivered. **You never
+> write a line of filtering logic in JavaScript.**
 
-If you catch yourself writing JavaScript that loops over products and hides
-DOM nodes, you're re-implementing Django's form + ORM layer in the browser,
-badly. This repo shows the batteries-included path instead: **searching (text
-box), filtering (checkboxes), and sorting (dropdown)** over a grid of products.
+If a coworker reaches for a custom JS function that loops over products and
+hides DOM nodes, Stage 0 shows why that's a dead end and Stages 1–4 show the
+batteries-included path.
 
 ## Run it
 
@@ -23,152 +24,136 @@ python manage.py seed          # 54 fake products across 6 categories
 python manage.py runserver
 ```
 
-- <http://127.0.0.1:8000/> — the real version (django-filter + HTMX + Django 6 partials)
-- <http://127.0.0.1:8000/raw/> — the same page, hand-rolled with a plain `forms.Form`
+Open <http://127.0.0.1:8000/> for the landing page, then walk the stages:
 
-Both pages support the same URLs: `?q=monitor&categories=3&in_stock=on&sort=-price`.
-Try one, then **turn JavaScript off in your browser and try it again** — it still
-works. That's the lesson.
+| URL | Stage | What it introduces |
+|-----|-------|--------------------|
+| `/stage0/` | Client-side JS | the anti-pattern — filtering in the browser |
+| `/stage1/` | Raw `request.GET` | server-side filtering, by hand |
+| `/stage2/` | A Django `Form` | rendering, stickiness & validation for free |
+| `/stage3/` | `django-filter` | controls + lookups in one class |
+| `/stage4/` | `+ HTMX` | no-reload UX + Django 6.0 template partials |
 
-## The progression (read the code in this order)
+**Do this once:** filter around in `/stage4/`, then **turn JavaScript off** and
+do it again. It still works (full-page GET reloads). That's the payoff of
+building on forms + GET first — HTMX is pure enhancement.
 
-### Part 1 — Hand-rolled, so you see what's really happening
+## Repo map
 
-Files: [`catalog/forms.py`](catalog/forms.py), `product_list_raw` in
-[`catalog/views.py`](catalog/views.py), and
-[`templates/catalog/product_list_raw.html`](catalog/templates/catalog/product_list_raw.html).
-
-The form is an ordinary `forms.Form` — no models, no HTMX:
-
-```python
-class ProductFilterForm(forms.Form):
-    q = forms.CharField(required=False)                       # search box
-    categories = forms.ModelMultipleChoiceField(              # checkboxes
-        queryset=Category.objects.all(), required=False,
-        widget=forms.CheckboxSelectMultiple,
-    )
-    in_stock = forms.BooleanField(required=False)             # single checkbox
-    sort = forms.ChoiceField(required=False, choices=SORT_CHOICES)  # dropdown
+```
+catalog/            shared: Product/Category models, seed command, base.html, landing page
+stage0_clientside/  views.py + templates/  (all products + inline JS)
+stage1_raw/         views.py + templates/  (request.GET by hand)
+stage2_forms/       views.py + forms.py + templates/
+stage3_filters/     views.py + filters.py + templates/
+stage4_htmx/        views.py + filters.py + templates/  (HTMX attrs + {% partialdef %})
 ```
 
-The view binds it to `request.GET` and lets the form build the queryset:
+Each stage app is self-contained on purpose — `stage3` and `stage4` even have
+their own copy of the `FilterSet` — so you can read one folder top to bottom
+without chasing imports, and compare folders side by side.
+
+## The progression (and the pain that motivates each step)
+
+### Stage 0 — Client-side filtering · the anti-pattern
+All 54 products are rendered up front; ~40 lines of JavaScript hide and reorder
+`<div>`s. It demos fine, and that's the trap.
+
+**Why it's a dead end:**
+- The **URL never changes** — you can't bookmark, share, or deep-link a filtered view.
+- The **back button does nothing** useful.
+- It **only works because every product is already in the DOM**. Add 10,000 products or pagination and it collapses.
+- You're **re-implementing** search, sorting, and (eventually) validation in the browser — badly.
+
+→ *The fix: put the filter state in the URL and let the server do the work.*
+
+### Stage 1 — Raw `request.GET` · server-side, by hand
+A plain `method="get"` form. The view reads `request.GET` and builds the
+queryset. Now the URL holds the state (`?q=…&categories=…&sort=…`) — shareable,
+bookmarkable, back-button-friendly.
+
+**But look at everything you do manually** ([`stage1_raw/views.py`](stage1_raw/views.py) + template):
+- Coerce category ids to ints yourself (`?categories=abc` **500s** — try it!).
+- Maintain an allow-list so `?sort=` can't be dropped straight into `.order_by()`.
+- Pass every raw value back to the template *and* re-`checked`/`selected` each control by hand so it stays sticky. Miss one and the form forgets the user's choice.
+
+→ *The fix: a Form already knows how to render, remember, and validate its fields.*
+
+### Stage 2 — A Django `Form` · rendering, stickiness & validation for free
+[`stage2_forms/forms.py`](stage2_forms/forms.py) declares the fields once; the
+view binds it to `request.GET`:
 
 ```python
-def product_list_raw(request):
-    form = ProductFilterForm(request.GET or None)
-    products = Product.objects.select_related("category")
-    if form.is_valid():
-        products = form.filter(products)
-    return render(request, "catalog/product_list_raw.html",
-                  {"form": form, "products": products})
+form = ProductFilterForm(request.GET or None)
+if form.is_valid():
+    products = form.filter(products)
 ```
 
-Four things your coworkers get **without writing any JavaScript**:
+Everything Stage 1 did by hand disappears:
+- The template just loops the form (`{% for field in form %}`) — no hand-written `<input>`/`<option>`.
+- Because the form is **bound**, every widget re-renders with the user's value already filled in.
+- `ModelMultipleChoiceField`/`ChoiceField` reject bogus ids and sort values — `?categories=abc` is now a **form error, not a 500**.
 
-1. **GET, not POST.** Filters belong in the URL: the result is bookmarkable,
-   shareable, survives the back button, and is safe to reload. This is *why*
-   search forms use `method="get"`.
-2. **Sticky UI for free.** Because the form is *bound* to `request.GET`,
-   `{{ form.categories }}` re-renders with the user's boxes already ticked and
-   the dropdown on their choice. No "remember the selected filter" JS.
-3. **Validation & safety for free.** `ModelMultipleChoiceField` rejects
-   `?categories=9999`; `ChoiceField` rejects `?sort=;DROP TABLE`. Bad input
-   becomes a form error, never a 500 and never an untrusted string handed to
-   `.order_by()`.
-4. **One place for logic.** `form.filter()` is the single source of truth for
-   what the queryset means. Easy to unit-test, no logic in the template.
+**Remaining smell:** the field declarations and the `if cd.get(...)` filtering
+logic live in two places and can drift apart.
 
-### Part 2 — django-filter: the same idea, less boilerplate
+→ *The fix: declare the control and its queryset lookup together.*
 
-File: [`catalog/filters.py`](catalog/filters.py).
-
-Once Part 1 clicks, `django-filter` stops looking like magic — it's the exact
-same pattern (a form bound to GET) with the `if cd.get(...)` chain replaced by
-declarative `Filter`s. `filterset.form` *is* a real Django form, and
-`filterset.qs` is the filtered queryset.
-
-```python
-class ProductFilter(df.FilterSet):
-    q = df.CharFilter(field_name="name", lookup_expr="icontains")
-    categories = df.ModelMultipleChoiceFilter(
-        field_name="category", queryset=Category.objects.all(),
-        widget=forms.CheckboxSelectMultiple,
-    )
-    in_stock = df.BooleanFilter(widget=forms.CheckboxInput, method="filter_in_stock")
-    sort = df.OrderingFilter(fields=(("name","name"),("price","price"),("rating","rating")))
-```
-
-The view shrinks to essentially two lines:
+### Stage 3 — `django-filter` · controls + lookups in one class
+[`stage3_filters/filters.py`](stage3_filters/filters.py): each `Filter` is one
+field **and** one lookup. The view is two lines:
 
 ```python
 f = ProductFilter(request.GET, queryset=Product.objects.select_related("category"))
-return render(request, "catalog/product_list.html", {"filter": f})
+return render(request, "stage3_filters/index.html", {"filter": f})
 ```
 
-### Part 3 — HTMX, added last, changing zero filtering logic
+The **template is identical to Stage 2** — because `filter.form` is just a bound
+Django form and `filter.qs` is the filtered queryset. The change is all in the
+Python. This is the payoff of Stage 2: once you see a `FilterSet` *is* a form,
+the library reads as a shortcut, not magic.
 
-Files: [`templates/catalog/product_list.html`](catalog/templates/catalog/product_list.html)
-and the `product_list` view.
+→ *Everything above works without a line of JavaScript. Now make it feel instant.*
 
-The Python filtering logic from Part 2 does **not** change. We add exactly two things:
+### Stage 4 — `+ HTMX` · no-reload UX, still just GET
+[`stage4_htmx/`](stage4_htmx/) keeps the Stage 3 filtering **byte-for-byte** and
+adds exactly two things:
 
-**1. A few attributes on the existing `<form>`** — no custom script:
+1. **A few `hx-*` attributes** on the existing form — no custom script:
+   ```html
+   <form method="get"
+         hx-get="{% url 'stage4_htmx:index' %}"
+         hx-target="#product-grid"
+         hx-push-url="true"
+         hx-trigger="change, keyup changed delay:300ms, submit">
+   ```
+   `change` handles checkboxes/dropdown, `keyup … delay:300ms` gives debounced
+   live search, and `hx-push-url` keeps the address bar in sync — **the URL is
+   shareable again**, closing the loop on Stage 0's complaint.
 
-```html
-<form method="get"
-      hx-get="{% url 'catalog:products' %}"
-      hx-target="#product-grid"
-      hx-push-url="true"
-      hx-trigger="change, keyup changed delay:300ms, submit">
-```
+2. **Return only the grid on HTMX requests** via a
+   [Django 6.0 template partial](https://docs.djangoproject.com/en/6.0/ref/templates/language/#template-partials).
+   The grid lives in a `{% partialdef grid inline %}…{% endpartialdef %}` block,
+   and the view renders just that fragment when `request.htmx` is set:
+   ```python
+   template = "stage4_htmx/index.html"
+   if request.htmx:            # from django-htmx middleware
+       template += "#grid"     # render ONLY the {% partialdef grid %} block
+   ```
+   Measured here: the HTMX response is **~2.6 KB** vs **~7.7 KB** for the full
+   page — same data, defined once, no duplicate template.
 
-`change` fires for checkboxes/dropdown, `keyup … delay:300ms` gives debounced
-live search, and `hx-push-url` keeps the URL in sync so results stay shareable.
+## Cross-cutting ideas to point out as you go
 
-**2. Return only the grid on HTMX requests**, using
-[Django 6.0 template partials](https://docs.djangoproject.com/en/6.0/ref/templates/builtins/#partialdef).
-The grid is wrapped in a `{% partialdef grid inline %} … {% endpartialdef %}`
-block, and the view renders just that fragment when the request came from HTMX:
-
-```python
-template = "catalog/product_list.html"
-if request.htmx:                 # set by django-htmx middleware
-    template += "#grid"          # render ONLY the {% partialdef grid %} block
-return render(request, template, {"filter": f})
-```
-
-Measured in this repo: the HTMX partial response is **~2.6 KB** vs **~19.4 KB**
-for the full page — same data, ~7× less markup over the wire, and no duplicate
-template (the grid is defined once, used both inline and as the partial).
-
-## The payoff: prove it's progressive enhancement
-
-Open the network tab, filter around — you'll see small partial responses swap
-into `#product-grid`. Now **disable JavaScript** and do the same filtering: it
-falls back to full-page GET reloads and works identically, because all the
-logic lives on the server. You never wrote a filtering function in JavaScript.
-
-## Talking points for the session
-
-- **"Front-end filtering" fights the framework.** Client-side filter JS has to
-  re-implement validation, state, sorting, and (eventually) pagination — all of
-  which Django already does. It also breaks bookmarking/sharing and only works
-  once every product is already in the DOM.
-- **The URL is the state.** `?q=…&categories=…&sort=…` *is* your app state.
-  Forms read it, HTMX pushes it. No client store to keep in sync.
-- **HTMX is a transport, not a feature.** It swaps HTML the server already
-  knows how to render. If the page works without it, HTMX just makes it faster
-  and smoother.
+- **The URL is the state.** Every stage from 1 on reads the same `?q=&categories=&sort=` URL. Forms read it; HTMX pushes it. There's no separate client-side store to keep in sync.
+- **GET, not POST.** Filtering is a safe, idempotent read, so it belongs in the query string — which is exactly what makes it bookmarkable and shareable.
+- **`select_related("category")`** on the base queryset keeps the grid from doing one extra query per card (N+1).
+- **Progressive enhancement.** Stages 1–4 all work with JavaScript disabled; HTMX just removes the full-page reload.
 
 ## Exercises
 
-1. Add a **price range** (`min_price` / `max_price`) filter — one `RangeFilter`
-   or two `NumberFilter`s. Notice you touch the filter, not the template logic.
-2. Add an **"active filters" pills bar** that shows current selections with an
-   ✕ to remove each (hint: read `filter.form.cleaned_data`).
-3. Add **pagination** (deliberately left out here) and make the page links
-   preserve the query string. This is exactly where hand-rolled GET parsing
-   falls apart and the form/`django-filter` approach keeps working.
-4. Write a unit test for `ProductFilterForm.filter()` / `ProductFilter` — note
-   how testable filtering-as-a-form is compared to filtering-in-JavaScript.
+1. Add a **price range** (`min_price`/`max_price`). In Stage 1 you hand-parse two more params; by Stage 3 it's a one-line `RangeFilter`.
+2. Add **pagination** and make the page links preserve the query string. This is the classic "aha": painful in Stage 1, nearly free by Stage 3 — and impossible to do sanely in Stage 0.
+3. Add an **"active filters" pills bar** with an ✕ to clear each (read `form.cleaned_data` / `filter.form.cleaned_data`).
+4. Write a unit test for `ProductFilterForm.filter()` / `ProductFilter` and notice how testable filtering-as-a-form is compared to filtering-in-JavaScript.
 ```

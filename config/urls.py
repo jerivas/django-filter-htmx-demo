@@ -20,4 +20,9 @@ from django.urls import include, path
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('catalog.urls')),
+    path('stage0/', include('stage0_clientside.urls')),
+    path('stage1/', include('stage1_raw.urls')),
+    path('stage2/', include('stage2_forms.urls')),
+    path('stage3/', include('stage3_filters.urls')),
+    path('stage4/', include('stage4_htmx.urls')),
 ]

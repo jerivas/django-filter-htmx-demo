@@ -1,0 +1,43 @@
+{% extends "catalog/base.html" %}
+{% block title %}Stage 3 — django-filter{% endblock %}
+
+{% block content %}
+  <h1>Stage 3 · django-filter</h1>
+  <p class="stagebar">
+    <a href="{% url 'catalog:home' %}">← all stages</a> ·
+    The template is identical to Stage 2 — because <code>filter.form</code> is just a
+    Django form. What changed is the Python: controls + lookups now live in one
+    <code>FilterSet</code>.
+  </p>
+
+  <div class="layout">
+    {# `filter.form` is an ordinary bound form; iterate it exactly like Stage 2. #}
+    <form class="filters" method="get">
+      {% for field in filter.form %}
+        <div>
+          <label>{{ field.label }}{{ field }}</label>
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+      <button type="submit">Filter</button>
+    </form>
+
+    <div id="product-grid">
+      <p class="count">{{ filter.qs|length }} product{{ filter.qs|length|pluralize }}</p>
+      {% if filter.qs %}
+        <div class="grid">
+          {% for p in filter.qs %}
+            <div class="card {% if not p.in_stock %}out{% endif %}">
+              <span class="name">{{ p.name }}</span>
+              <span class="meta">{{ p.category }} · ★ {{ p.rating }}</span>
+              <span class="price">${{ p.price }}</span>
+              {% if not p.in_stock %}<span class="badge">Out of stock</span>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty">No products match your filters.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

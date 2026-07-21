@@ -1,46 +1,18 @@
 from django.shortcuts import render
 
-from .filters import ProductFilter
-from .forms import ProductFilterForm
-from .models import Product
+STAGES = [
+    ("stage0_clientside:index", "Stage 0 — Client-side JS (the anti-pattern)",
+     "All products shipped to the browser; JavaScript hides/sorts them. Notice the URL never changes."),
+    ("stage1_raw:index", "Stage 1 — Raw request.GET, no form",
+     "Filtering logic reads request.GET by hand. Markup and sticky state written manually."),
+    ("stage2_forms:index", "Stage 2 — A Django Form class",
+     "A forms.Form renders the controls, keeps them sticky, and validates input for us."),
+    ("stage3_filters:index", "Stage 3 — django-filter",
+     "One FilterSet declares the controls AND the queryset lookups together."),
+    ("stage4_htmx:index", "Stage 4 — + HTMX & Django 6 partials",
+     "Same server logic; HTMX swaps just the grid for an SPA feel. Works with JS off, too."),
+]
 
 
-def product_list_raw(request):
-    """
-    The hand-rolled version. Bind a plain Form to request.GET, validate, and
-    let the form build the queryset. Note there is *no* HTMX here yet and no
-    special state-keeping code — the bound form re-fills every widget itself.
-    """
-    form = ProductFilterForm(request.GET or None)
-    products = Product.objects.select_related("category")
-    if form.is_valid():
-        products = form.filter(products)
-    return render(
-        request,
-        "catalog/product_list_raw.html",
-        {"form": form, "products": products},
-    )
-
-
-def product_list(request):
-    """
-    The real version: django-filter builds the queryset, django-htmx tells us
-    whether to return the whole page or just the grid.
-
-    The ONLY difference between an HTMX request and a full-page load is which
-    template fragment we render. All the filtering logic is identical and lives
-    server-side — exactly what we get "for free" from the form/GET approach.
-    """
-    f = ProductFilter(
-        request.GET,
-        queryset=Product.objects.select_related("category"),
-    )
-
-    # Django 6.0 template partials: "template.html#grid" renders just the
-    # {% partialdef grid %} block, so HTMX swaps receive only the markup that
-    # actually changed instead of the whole document.
-    template = "catalog/product_list.html"
-    if request.htmx:
-        template += "#grid"
-
-    return render(request, template, {"filter": f})
+def home(request):
+    return render(request, "catalog/home.html", {"stages": STAGES})

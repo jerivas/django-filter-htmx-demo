@@ -1,0 +1,17 @@
+{% extends "catalog/base.html" %}
+
+{% block content %}
+  <h1>Filterable Product Catalog</h1>
+  <p class="stagebar">The same searchable / filterable / sortable product grid, built five ways —
+    from a JavaScript anti-pattern up to django-filter + HTMX. Read each stage's
+    <code>views.py</code> next to its template; the diff between stages is the lesson.</p>
+
+  <ol style="display:grid; gap:1rem; padding-left:1.2rem;">
+    {% for url, title, blurb in stages %}
+      <li>
+        <a href="{% url url %}" style="font-weight:600; font-size:1.1rem;">{{ title }}</a>
+        <div style="opacity:.75;">{{ blurb }}</div>
+      </li>
+    {% endfor %}
+  </ol>
+{% endblock %}

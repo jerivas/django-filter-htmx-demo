@@ -1,0 +1,103 @@
+{% extends "catalog/base.html" %}
+{% block title %}Stage 0 — Client-side JS{% endblock %}
+
+{% block content %}
+  <h1>Stage 0 · Client-side filtering</h1>
+  <p class="stagebar">
+    <a href="{% url 'catalog:home' %}">← all stages</a> ·
+    The server sends <strong>all {{ products|length }} products</strong>; JavaScript hides and
+    reorders them. <strong>Watch the URL bar — it never changes.</strong>
+  </p>
+
+  <div class="layout">
+    {# Plain HTML controls wired to JS events. Nothing is submitted anywhere. #}
+    <div class="filters">
+      <label>Search
+        <input type="search" id="f-q" placeholder="Search products…">
+      </label>
+
+      <fieldset>
+        <legend>Category</legend>
+        <ul>
+          {% for c in categories %}
+            <li><label><input type="checkbox" class="f-cat" value="{{ c.name }}"> {{ c.name }}</label></li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+
+      <label>Sort by
+        <select id="f-sort">
+          <option value="name">Name (A–Z)</option>
+          <option value="-name">Name (Z–A)</option>
+          <option value="price">Price (low → high)</option>
+          <option value="-price">Price (high → low)</option>
+          <option value="-rating">Top rated</option>
+        </select>
+      </label>
+
+      <label><input type="checkbox" id="f-stock"> In stock only</label>
+    </div>
+
+    <div id="product-grid">
+      <p class="count"><span id="shown">{{ products|length }}</span> products</p>
+      <div class="grid" id="grid">
+        {% comment %} Every product is rendered up front. The data-* attributes exist ONLY
+           so JavaScript has something to filter/sort on. {% endcomment %}
+        {% for p in products %}
+          <div class="card {% if not p.in_stock %}out{% endif %}"
+               data-name="{{ p.name|lower }}"
+               data-category="{{ p.category.name }}"
+               data-price="{{ p.price }}"
+               data-rating="{{ p.rating }}"
+               data-instock="{{ p.in_stock|yesno:'1,0' }}">
+            <span class="name">{{ p.name }}</span>
+            <span class="meta">{{ p.category }} · ★ {{ p.rating }}</span>
+            <span class="price">${{ p.price }}</span>
+            {% if not p.in_stock %}<span class="badge">Out of stock</span>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ~40 lines re-implementing, in the browser, what Django's ORM does in one line.
+  const grid = document.getElementById("grid");
+  const cards = [...grid.children];
+  const q = document.getElementById("f-q");
+  const sort = document.getElementById("f-sort");
+  const stock = document.getElementById("f-stock");
+  const cats = document.querySelectorAll(".f-cat");
+  const shown = document.getElementById("shown");
+
+  function apply() {
+    const term = q.value.trim().toLowerCase();
+    const active = [...cats].filter(c => c.checked).map(c => c.value);
+
+    let visible = 0;
+    for (const card of cards) {
+      const okName = !term || card.dataset.name.includes(term);
+      const okCat = !active.length || active.includes(card.dataset.category);
+      const okStock = !stock.checked || card.dataset.instock === "1";
+      const show = okName && okCat && okStock;
+      card.style.display = show ? "" : "none";
+      if (show) visible++;
+    }
+    shown.textContent = visible;
+
+    // Sorting means physically reordering DOM nodes.
+    const [key, desc] = sort.value.startsWith("-") ? [sort.value.slice(1), true] : [sort.value, false];
+    const sorted = [...cards].sort((a, b) => {
+      let av = a.dataset[key], bv = b.dataset[key];
+      if (key === "price" || key === "rating") { av = +av; bv = +bv; }
+      return (av > bv ? 1 : av < bv ? -1 : 0) * (desc ? -1 : 1);
+    });
+    sorted.forEach(c => grid.appendChild(c));
+  }
+
+  [q, sort, stock, ...cats].forEach(el => el.addEventListener("input", apply));
+  apply();
+</script>
+{% endblock %}

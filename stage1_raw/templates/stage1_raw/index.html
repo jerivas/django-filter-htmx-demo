@@ -1,0 +1,71 @@
+{% extends "catalog/base.html" %}
+{% block title %}Stage 1 — Raw request.GET{% endblock %}
+
+{% block content %}
+  <h1>Stage 1 · Raw <code>request.GET</code></h1>
+  <p class="stagebar">
+    <a href="{% url 'catalog:home' %}">← all stages</a> ·
+    A plain <code>method="get"</code> form. The URL now holds the state (shareable!),
+    but look how much <em>manual</em> markup it takes to keep the controls sticky.
+  </p>
+
+  <div class="layout">
+    {% comment %}
+      Every control has to re-state its own value from the view context, by hand:
+        - the search box echoes value="{{ q }}"
+        - each checkbox re-checks itself with an if-tag
+        - each option re-selects itself with an if-tag
+      Miss one and the form "forgets" the user's choice on reload. This is the
+      boilerplate Stage 2 deletes.
+    {% endcomment %}
+    <form class="filters" method="get">
+      <label>Search
+        <input type="search" name="q" value="{{ q }}" placeholder="Search products…">
+      </label>
+
+      <fieldset>
+        <legend>Category</legend>
+        <ul>
+          {% for c in categories %}
+            <li><label>
+              <input type="checkbox" name="categories" value="{{ c.id }}"
+                     {% if c.id in selected_cats %}checked{% endif %}> {{ c.name }}
+            </label></li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+
+      <label>Sort by
+        <select name="sort">
+          <option value="name"    {% if sort == "name" %}selected{% endif %}>Name (A–Z)</option>
+          <option value="-name"   {% if sort == "-name" %}selected{% endif %}>Name (Z–A)</option>
+          <option value="price"   {% if sort == "price" %}selected{% endif %}>Price (low → high)</option>
+          <option value="-price"  {% if sort == "-price" %}selected{% endif %}>Price (high → low)</option>
+          <option value="-rating" {% if sort == "-rating" %}selected{% endif %}>Top rated</option>
+        </select>
+      </label>
+
+      <label><input type="checkbox" name="in_stock" {% if in_stock %}checked{% endif %}> In stock only</label>
+
+      <button type="submit">Filter</button>
+    </form>
+
+    <div id="product-grid">
+      <p class="count">{{ products|length }} product{{ products|length|pluralize }}</p>
+      {% if products %}
+        <div class="grid">
+          {% for p in products %}
+            <div class="card {% if not p.in_stock %}out{% endif %}">
+              <span class="name">{{ p.name }}</span>
+              <span class="meta">{{ p.category }} · ★ {{ p.rating }}</span>
+              <span class="price">${{ p.price }}</span>
+              {% if not p.in_stock %}<span class="badge">Out of stock</span>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty">No products match your filters.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
