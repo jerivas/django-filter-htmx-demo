@@ -1,0 +1,50 @@
+{% load django_htmx %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Product Catalog{% endblock %}</title>
+
+  <!-- HTMX. That's the entire JS dependency for the whole app. -->
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+
+  <style>
+    :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 15%, transparent); }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; line-height: 1.5; }
+    .page { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+    h1 { margin: 0 0 .25rem; }
+    .layout { display: grid; grid-template-columns: 240px 1fr; gap: 2rem; align-items: start; }
+    @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } }
+
+    .filters { position: sticky; top: 1rem; display: grid; gap: 1.25rem; }
+    .filters fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0; padding: .75rem 1rem; }
+    .filters legend { font-weight: 600; padding: 0 .35rem; }
+    .filters label { display: block; font-weight: 500; }
+    .filters ul { list-style: none; margin: .25rem 0 0; padding: 0; }
+    .filters ul li label { font-weight: 400; }
+    input[type="text"], select { width: 100%; padding: .45rem .5rem; border: 1px solid var(--line);
+      border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+    .card { border: 1px solid var(--line); border-radius: 12px; padding: 1rem; display: grid; gap: .35rem; }
+    .card .name { font-weight: 600; }
+    .card .price { font-size: 1.15rem; font-weight: 700; }
+    .card .meta { font-size: .8rem; opacity: .7; }
+    .badge { justify-self: start; font-size: .7rem; padding: .1rem .5rem; border-radius: 999px;
+      border: 1px solid var(--line); }
+    .out { opacity: .55; }
+    .count { opacity: .7; font-size: .9rem; margin: 0 0 .75rem; }
+    .empty { padding: 2rem; text-align: center; opacity: .7; border: 1px dashed var(--line); border-radius: 12px; }
+    /* htmx adds this class to the request target while a swap is in flight */
+    .htmx-request #product-grid, #product-grid.htmx-request { opacity: .4; transition: opacity .2s; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    {% block content %}{% endblock %}
+  </div>
+  {% django_htmx_script %}
+</body>
+</html>
