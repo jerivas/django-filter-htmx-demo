@@ -14,6 +14,19 @@ top to bottom and diff it against the next. **The diff is the lesson.**
 
 ## Run it
 
+With [uv](https://docs.astral.sh/uv/) — one command, no setup. Dependencies are
+declared inline (PEP 723) in `run.py`, so uv builds a throwaway environment,
+then the launcher migrates, seeds 54 demo products the first time, and serves:
+
+```bash
+uv run run.py
+```
+
+`uv run manage.py <command>` works the same way for anything else (e.g.
+`uv run manage.py createsuperuser`) without activating a virtualenv.
+
+<details><summary>Or the classic way, with a virtualenv</summary>
+
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
@@ -21,6 +34,7 @@ python manage.py migrate
 python manage.py seed          # 54 fake products across 6 categories
 python manage.py runserver
 ```
+</details>
 
 Open <http://127.0.0.1:8000/> for the landing page, then walk the stages:
 
@@ -52,6 +66,8 @@ demo/
     stage0.html … stage4.html
   management/commands/seed.py
 config/                    project settings/urls
+run.py                     PEP 723 one-command launcher (uv run run.py)
+manage.py                  standard Django CLI (also PEP 723 -> uv run manage.py …)
 ```
 
 The product-grid markup is identical across stages, so it lives once in

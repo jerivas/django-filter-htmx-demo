@@ -1,5 +1,18 @@
-#!/usr/bin/env python
-"""Django's command-line utility for administrative tasks."""
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = [
+#     "Django>=6.0,<6.1",
+#     "django-filter>=25.0",
+#     "django-htmx>=1.23",
+# ]
+# ///
+"""Django's command-line utility for administrative tasks.
+
+Works two ways:
+  * with a virtualenv:  python manage.py <command>
+  * with uv (no setup): uv run manage.py <command>   # PEP 723 header above
+"""
 import os
 import sys
 
