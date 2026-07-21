@@ -1,0 +1,20 @@
+{% comment %}
+  Shared results grid used by Stages 1–4. Expects `products` in context.
+  The interesting difference between stages is the *form*, not this markup —
+  so it lives in one place.
+{% endcomment %}
+<p class="count">{{ products|length }} product{{ products|length|pluralize }}</p>
+{% if products %}
+  <div class="grid">
+    {% for p in products %}
+      <div class="card {% if not p.in_stock %}out{% endif %}">
+        <span class="name">{{ p.name }}</span>
+        <span class="meta">{{ p.category }} · ★ {{ p.rating }}</span>
+        <span class="price">${{ p.price }}</span>
+        {% if not p.in_stock %}<span class="badge">Out of stock</span>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="empty">No products match your filters.</p>
+{% endif %}

@@ -40,14 +40,8 @@ INSTALLED_APPS = [
     # Third-party
     'django_filters',
     'django_htmx',
-    # Shared: models, seed data, base template, landing page
-    'catalog',
-    # One app per teaching stage — view + urls + templates live together
-    'stage0_clientside',
-    'stage1_raw',
-    'stage2_forms',
-    'stage3_filters',
-    'stage4_htmx',
+    # Everything for the demo lives in one app.
+    'demo',
 ]
 
 MIDDLEWARE = [
