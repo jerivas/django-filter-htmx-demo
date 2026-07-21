@@ -1,10 +1,6 @@
 {% extends "demo/base.html" %}
 {% block title %}Stage 4 — HTMX{% endblock %}
 
-{% block extrahead %}
-  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-{% endblock %}
-
 {% block content %}
   <h1>Stage 4 · django-filter + HTMX</h1>
   <p class="stagebar">
@@ -20,7 +16,7 @@
           hx-get="{% url 'demo:stage4' %}"
           hx-target="#product-grid"
           hx-push-url="true"
-          hx-trigger="change, keyup changed delay:300ms, submit">
+          hx-trigger="change, keyup changed delay:500ms, submit">
       {% for field in filter.form %}
         <div>
           <label>{{ field.label }}{{ field }}</label>
@@ -42,5 +38,6 @@
 
 {% block scripts %}
   {% load django_htmx %}
-  {% django_htmx_script %}
+  {# Serves the htmx library bundled with django-htmx (+ its debug helper when DEBUG). #}
+  {% htmx_script %}
 {% endblock %}

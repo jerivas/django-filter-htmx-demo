@@ -94,9 +94,9 @@ Keeps the Stage 3 filtering **byte-for-byte** and adds two things:
          hx-get="{% url 'demo:stage4' %}"
          hx-target="#product-grid"
          hx-push-url="true"
-         hx-trigger="change, keyup changed delay:300ms, submit">
+         hx-trigger="change, keyup changed delay:500ms, submit">
    ```
-   `change` handles the checkboxes/dropdown, `keyup … delay:300ms` gives debounced
+   `change` handles the checkboxes/dropdown, `keyup … delay:500ms` gives debounced
    live search, and `hx-push-url` keeps the URL shareable.
 
 2. **Return only the grid on HTMX requests**, via a Django 6.0 template partial:
