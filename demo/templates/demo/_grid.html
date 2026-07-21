@@ -1,8 +1,5 @@
-{% comment %}
-  Shared results grid used by Stages 1–4. Expects `products` in context.
-  The interesting difference between stages is the *form*, not this markup —
-  so it lives in one place.
-{% endcomment %}
+{% comment %} Shared results grid (Stages 1–4). Expects `products`; the form is
+  what changes between stages, not this markup, so it lives here once. {% endcomment %}
 <p class="count">{{ products|length }} product{{ products|length|pluralize }}</p>
 {% if products %}
   <div class="grid">

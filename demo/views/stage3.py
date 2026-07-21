@@ -6,12 +6,9 @@ from demo.models import Category, Product
 
 
 class ProductFilter(df.FilterSet):
-    """
-    The same idea as Stage 2's form, but each control and its queryset lookup
-    are declared together on one line. `self.form` is still a real bound Django
-    form (so the template is unchanged from Stage 2); `self.qs` is the filtered
-    queryset (so the view no longer needs a hand-written filter() method).
-    """
+    """Stage 2's form, but each control and its lookup are declared on one line.
+    `self.form` is still a bound Django form (template unchanged from Stage 2);
+    `self.qs` is the filtered queryset (no hand-written filter() needed)."""
 
     q = df.CharFilter(field_name="name", lookup_expr="icontains", label="Search")
     categories = df.ModelMultipleChoiceFilter(

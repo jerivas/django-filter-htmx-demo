@@ -10,11 +10,8 @@
   </p>
 
   <div class="layout">
-    {% comment %}
-      No hand-written inputs and no per-option if-tags. We loop the bound form; each
-      field renders its own widget with the current value pre-filled, and field.errors
-      shows validation problems instead of 500s.
-    {% endcomment %}
+    {% comment %} Loop the bound form: each field renders its own widget, pre-filled
+      with the current value, and field.errors replaces Stage 1's 500s. {% endcomment %}
     <form class="filters" method="get">
       {% for field in form %}
         <div>

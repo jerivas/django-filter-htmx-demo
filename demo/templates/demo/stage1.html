@@ -10,12 +10,8 @@
   </p>
 
   <div class="layout">
-    {% comment %}
-      Every control has to re-state its own value from the view context, by hand:
-      the search box echoes value="{{ q }}", each checkbox re-checks itself with an
-      if-tag, each option re-selects itself with an if-tag. Miss one and the form
-      "forgets" the user's choice on reload. This is the boilerplate Stage 2 deletes.
-    {% endcomment %}
+    {% comment %} Every control re-states its own value by hand (value=, checked,
+      selected) so it survives a reload. This boilerplate is what Stage 2 deletes. {% endcomment %}
     <form class="filters" method="get">
       <label>Search
         <input type="search" name="q" value="{{ q }}" placeholder="Search products…">

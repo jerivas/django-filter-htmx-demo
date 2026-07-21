@@ -32,15 +32,12 @@ class ProductFilter(df.FilterSet):
 
 
 def index(request):
-    """
-    The filtering code is byte-for-byte Stage 3. The ONLY addition is the two
-    lines below: on an HTMX request we render just the "#grid" template partial
-    instead of the whole page, so a keystroke ships ~2.5 KB, not ~8 KB.
-    """
+    """Filtering is byte-for-byte Stage 3. The only change: on an HTMX request,
+    render just the "#grid" partial (~2 KB) instead of the whole page (~7 KB)."""
     f = ProductFilter(request.GET, queryset=Product.objects.select_related("category"))
 
     template = "demo/stage4.html"
-    if request.htmx:  # set by django_htmx.middleware.HtmxMiddleware
-        template += "#grid"  # Django 6.0 template partials
+    if request.htmx:  # django-htmx middleware sets request.htmx
+        template += "#grid"  # Django 6.0 template partial
 
     return render(request, template, {"filter": f})

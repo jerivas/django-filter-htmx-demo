@@ -14,13 +14,8 @@
   </p>
 
   <div class="layout">
-    {% comment %}
-      Same GET form as Stage 3, plus a few hx-* attributes (no custom script):
-        hx-get      -> fetch this same URL over AJAX
-        hx-target   -> replace #product-grid with the response
-        hx-push-url -> reflect the filters in the address bar (still shareable)
-        hx-trigger  -> react to checkbox/select changes and debounced typing
-    {% endcomment %}
+    {% comment %} The Stage 3 form + a few hx-* attributes, no custom JS: AJAX-GET this
+      URL, swap #product-grid, keep the URL in sync, trigger on change/typing. {% endcomment %}
     <form class="filters" method="get"
           hx-get="{% url 'demo:stage4' %}"
           hx-target="#product-grid"
@@ -36,8 +31,8 @@
     </form>
 
     <div id="product-grid">
-      {% comment %} Django 6.0 partial: the view renders just this "#grid" block for HTMX
-         requests, and the whole page (with it inline) otherwise. {% endcomment %}
+      {% comment %} Django 6.0 partial: the view renders just this "#grid" block for
+         HTMX requests, the whole page otherwise. {% endcomment %}
       {% partialdef grid inline %}
         {% include "demo/_grid.html" with products=filter.qs %}
       {% endpartialdef %}

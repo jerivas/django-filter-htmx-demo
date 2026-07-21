@@ -13,14 +13,9 @@ SORT_CHOICES = [
 
 
 class ProductFilterForm(forms.Form):
-    """
-    Everything Stage 1 did by hand, declared once:
-
-      * the widgets render themselves (no hand-written <input>/<option>);
-      * binding to request.GET makes them sticky automatically;
-      * ModelMultipleChoiceField rejects bogus category ids and ChoiceField
-        rejects bogus sort values -> no manual allow-list, no 500s.
-    """
+    """Stage 1's manual work, declared once. The fields render themselves, stay
+    sticky when bound to request.GET, and validate input (bogus id/sort -> a
+    form error, not a 500). filter() is the single source of truth for the qs."""
 
     q = forms.CharField(
         required=False,
@@ -47,7 +42,7 @@ class ProductFilterForm(forms.Form):
 
 
 def index(request):
-    """Bind the form to request.GET; the bound form renders itself + validates."""
+    """Bind to request.GET, validate, filter. Compare with Stage 1's view."""
     form = ProductFilterForm(request.GET or None)
     products = Product.objects.select_related("category")
     if form.is_valid():

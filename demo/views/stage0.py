@@ -4,15 +4,8 @@ from demo.models import Category, Product
 
 
 def index(request):
-    """
-    Stage 0: filter in the browser.
-
-    We send every product to the page and let a little JavaScript hide and
-    reorder them (see the template). That's a natural first instinct and works
-    well for small, static lists. The later stages move the work to the server;
-    compare them to see what that buys you — shareable/bookmarkable URLs, a
-    working back button, and not having to load every row up front.
-    """
+    """Send every product; the template's JavaScript does the filtering.
+    No querystring, no server logic — the later stages move both to the server."""
     return render(
         request,
         "demo/stage0.html",

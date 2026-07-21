@@ -2,24 +2,16 @@ from django.shortcuts import render
 
 from demo.models import Category, Product
 
-# Whatever lands in ?sort= goes straight into .order_by(), so we keep our own
-# allow-list of permitted values.
+# ?sort= goes straight into .order_by(), so we need our own allow-list.
 ALLOWED_SORTS = {"name", "-name", "price", "-price", "-rating"}
 
 
 def index(request):
-    """
-    Stage 1: no Django form. Pull raw strings out of request.GET and build the
-    queryset by hand.
+    """No form: read request.GET and build the queryset by hand.
 
-    It works, and the URL now holds the state (shareable!). But notice how much
-    we do manually — and how much the template does to keep the controls sticky:
-
-      * coerce the category ids to ints ourselves (and hope they're numeric);
-      * maintain the allow-list above so ?sort= can't inject anything;
-      * pass every raw value back so the inputs can remember it;
-      * there is NO validation — /stage1/?categories=abc raises a 500.
-    """
+    Works, and the URL holds the state — but note the manual labour: coercing
+    ids, guarding ?sort=, and handing every value back so the template can keep
+    the controls ticked. Nothing is validated (/stage1/?categories=abc 500s)."""
     products = Product.objects.select_related("category")
 
     q = request.GET.get("q", "").strip()
